@@ -1,0 +1,10 @@
+package constants
+
+const (
+	// module auths
+	Login_failed     = 3000
+	Login_invalid    = 3001
+	Login_success    = 9000
+	Register_failed  = 3002
+	Register_success = 9001
+)

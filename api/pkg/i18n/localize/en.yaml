@@ -1,0 +1,114 @@
+loginSessionMissing: "Login session missing"
+loginSessionInvalid: "Login session invalid"
+invalidToken: "Invalid or expired JWT token"
+login_failed: "Login Failed"
+user_not_found: "User not found"
+
+# module auth
+login_invalid : "Invalid request"
+login_success: "Login Success"
+invalid_credentials: "Invalid username or password"
+register_success: "Registration successful"
+register_failed: "Registration failed"
+
+# module users
+get_users_success: "Get users success"
+get_users_failed: "Failed to get users"
+get_profile_success: "Get profile success"
+get_user_success: "Get user success"
+get_user_failed: "Failed to get user"
+create_user_success: "Create user success"
+create_user_failed: "Failed to create user"
+update_user_success: "Update user success"
+update_user_failed: "Failed to update user"
+delete_user_success: "Delete user success"
+delete_user_failed: "Failed to delete user"
+form_data_success: "Get form data success"
+invalid_id: "Invalid id"
+invalid_request: "Invalid request"
+
+# ➕ following list (for @mention autocomplete)
+get_following_success: "Get following users success"
+get_following_failed: "Failed to get following users"
+
+# module posts
+get_posts_success: "Get posts successfully"
+get_posts_failed: "Failed to get posts"
+react_success: "Reaction added"
+unreact_success: "Reaction removed"
+react_failed: "Failed to react"
+unreact_failed: "Failed to remove reaction"
+get_post_success: "Get post success"
+get_post_failed: "Failed to get post"
+
+create_comment_success: "Comment added"
+create_comment_failed: "Failed to add comment"
+get_comments_success: "Get comments success"
+get_comments_failed: "Failed to get comments"
+delete_comment_success: "Comment deleted"
+delete_comment_failed: "Failed to delete comment"
+
+create_story_success: "Story created"
+create_story_failed: "Failed to create story"
+get_stories_success: "Get stories success"
+get_stories_failed: "Failed to get stories"
+delete_story_success: "Story deleted"
+delete_story_failed: "Failed to delete story"
+
+increment_view_success: "View recorded"
+increment_view_failed: "Failed to record view"
+
+share_post_success: "Post shared"
+share_post_failed: "Failed to share post"
+
+follow_success: "Followed successfully"
+follow_failed: "Failed to follow"
+unfollow_success: "Unfollowed successfully"
+unfollow_failed: "Failed to unfollow"
+cannot_follow_self: "You cannot follow yourself"
+
+get_stats_success: "Get stats successfully"
+get_stats_failed: "Failed to get stats"
+
+# ➕ delete post
+delete_post_success: "Post deleted successfully"
+delete_post_failed: "Failed to delete post"
+delete_posts_success: "Posts deleted successfully"
+delete_posts_failed: "Failed to delete posts"
+post_not_found: "Post not found"
+
+# ➕ save post
+save_post_success: "Post saved"
+save_post_failed: "Failed to save post"
+unsave_post_success: "Post unsaved"
+unsave_post_failed: "Failed to unsave post"
+get_saved_posts_success: "Get saved posts success"
+get_saved_posts_failed: "Failed to get saved posts"
+
+# ➕ popular post
+get_popular_posts_success: "Get popular posts success"
+get_popular_posts_failed: "Failed to get popular posts"
+
+# ➕ hashtag
+get_hashtag_posts_success: "Get hashtag posts success"
+get_hashtag_posts_failed: "Failed to get hashtag posts"
+invalid_hashtag: "Invalid hashtag"
+
+# module articles
+create_article_success: "Article created successfully"
+create_article_failed: "Failed to create article"
+get_articles_success: "Get articles successfully"
+get_articles_failed: "Failed to get articles"
+get_article_success: "Get article success"
+get_article_failed: "Failed to get article"
+update_article_success: "Article updated successfully"
+update_article_failed: "Failed to update article"
+delete_article_success: "Article deleted successfully"
+delete_article_failed: "Failed to delete article"
+get_categories_success: "Get categories success"
+get_categories_failed: "Failed to get categories"
+increment_article_view_success: "View recorded"
+increment_article_view_failed: "Failed to record view"
+toggle_save_success: "Save toggled successfully"
+toggle_save_failed: "Failed to toggle save"
+article_not_found: "Article not found"

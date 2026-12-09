@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+tmp/
+uploads/
+node_modules/
+build/
+dist/
+.nuxt/
+.output/
+.dart_tool/
+.idea/
+.DS_Store
+*.log
+google-services.json
+GoogleService-Info.plist
+.gocache/

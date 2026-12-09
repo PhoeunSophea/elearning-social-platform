@@ -1,0 +1,93 @@
+loginSessionMissing: "登录会话丢失"
+loginSessionInvalid: "登录会话无效"
+invalidToken: "JWT token 无效或已过期"
+login_failed: "登录失败"
+user_not_found: "找不到用户"
+
+# module auth
+login_invalid : "登录无效"
+login_success: "登录成功"
+register_success: "注册成功"
+register_failed: "注册失败"
+
+# module users
+get_users_success: "获取用户列表成功"
+get_users_failed: "获取用户列表失败"
+get_user_success: "获取用户成功"
+get_user_failed: "获取用户失败"
+get_profile_success: "获取个人资料成功"
+create_user_success: "创建用户成功"
+create_user_failed: "创建用户失败"
+update_user_success: "更新用户成功"
+update_user_failed: "更新用户失败"
+delete_user_success: "删除用户成功"
+delete_user_failed: "删除用户失败"
+form_data_success: "获取表单数据成功"
+invalid_id: "无效 ID"
+invalid_request: "无效请求"
+
+
+#module post
+get_posts_failed: "获取帖子列表失败"
+react_success: "添加反应成功"
+unreact_success: "移除反应成功"
+react_failed: "反应失败"
+unreact_failed: "移除反应失败"
+get_post_success: "获取帖子成功"
+get_post_failed: "获取帖子失败"
+
+create_comment_success: "评论添加成功"
+create_comment_failed: "添加评论失败"
+get_comments_success: "获取评论成功"
+get_comments_failed: "获取评论失败"
+delete_comment_success: "评论已删除"
+delete_comment_failed: "删除评论失败"
+
+create_story_success: "创建限时动态成功"
+create_story_failed: "创建限时动态失败"
+get_stories_success: "获取限时动态成功"
+get_stories_failed: "获取限时动态失败"
+delete_story_success: "删除限时动态成功"
+delete_story_failed: "删除限时动态失败"
+
+increment_view_success: "浏览记录成功"
+increment_view_failed: "浏览记录失败"
+
+share_post_success: "帖子分享成功"
+share_post_failed: "分享帖子失败"
+
+follow_success: "关注成功"
+follow_failed: "关注失败"
+unfollow_success: "取消关注成功"
+unfollow_failed: "取消关注失败"
+cannot_follow_self: "您不能关注自己"
+
+get_stats_success: "获取统计成功"
+get_stats_failed: "获取统计失败"
+
+# ➕ delete post
+delete_post_success: "帖子删除成功"
+delete_post_failed: "删除帖子失败"
+delete_posts_success: "帖子批量删除成功"
+delete_posts_failed: "批量删除帖子失败"
+post_not_found: "找不到帖子"
+
+
+# module articles
+create_article_success: "创建文章成功"
+create_article_failed: "创建文章失败"
+get_articles_success: "获取文章成功"
+get_articles_failed: "获取文章失败"
+get_article_success: "获取文章成功"
+get_article_failed: "获取文章失败"
+update_article_success: "更新文章成功"
+update_article_failed: "更新文章失败"
+delete_article_success: "删除文章成功"
+delete_article_failed: "删除文章失败"
+get_categories_success: "获取分类成功"
+get_categories_failed: "获取分类失败"
+increment_article_view_success: "浏览记录成功"
+increment_article_view_failed: "浏览记录失败"
+toggle_save_success: "收藏切换成功"
+toggle_save_failed: "收藏切换失败"
+article_not_found: "找不到文章"
