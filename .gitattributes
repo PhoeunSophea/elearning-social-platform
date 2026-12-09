@@ -1,0 +1,9 @@
+web/** linguist-vendored
+api/** linguist-vendored
+*.json linguist-generated
+mobile/android/** linguist-vendored
+mobile/ios/** linguist-vendored
+mobile/macos/** linguist-vendored
+mobile/linux/** linguist-vendored
+mobile/windows/** linguist-vendored
+mobile/web/** linguist-vendored
