@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
+import 'package:flutter/services.dart';
 import 'package:elearning_social_mobile/features/auth/data/models/user.dart';
 import 'package:elearning_social_mobile/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:elearning_social_mobile/core/utils/image_url.dart';
@@ -8,6 +8,16 @@ class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, this.user});
 
   final User? user;
+
+  Future<void> _copyProfile(BuildContext context) async {
+    if (user == null) return;
+    final profileText = '${user!.displayName} (@${user!.userName})';
+    await Clipboard.setData(ClipboardData(text: profileText));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Profile name copied')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,33 +37,33 @@ class ProfileHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-               child: Container(
+                child: Container(
                   height: 170,
                   width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    image: coverUrl != null
-                        ? DecorationImage(
-                            image: NetworkImage(coverUrl),
-                            fit: BoxFit.cover,
-                          )
-                        : const DecorationImage(
-                            image: AssetImage('assets/images/bath.png'),
-                            fit: BoxFit.cover,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFDBF1FF), Color(0xFFEEF4FB)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: coverUrl == null
+                      ? const Icon(
+                          Icons.landscape_outlined,
+                          color: Colors.white,
+                          size: 54,
+                        )
+                      : Image.network(
+                          coverUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Center(
+                            child: Icon(
+                              Icons.landscape_outlined,
+                              color: Colors.white,
+                              size: 54,
+                            ),
                           ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Lottie.asset(
-                    'assets/animations/dolphin.json',
-                    fit: BoxFit.cover,
-                  ),
+                        ),
                 ),
               ),
             ),
@@ -67,7 +77,9 @@ class ProfileHeader extends StatelessWidget {
                         ? () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (context) => const EditProfileScreen()),
+                              MaterialPageRoute(
+                                builder: (context) => const EditProfileScreen(),
+                              ),
                             );
                           }
                         : null,
@@ -82,9 +94,15 @@ class ProfileHeader extends StatelessWidget {
                           CircleAvatar(
                             radius: 50,
                             backgroundColor: const Color(0xFFEAEAEA),
-                            backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                            backgroundImage: avatarUrl != null
+                                ? NetworkImage(avatarUrl)
+                                : null,
                             child: avatarUrl == null
-                                ? const Icon(Icons.person, size: 50, color: Colors.grey)
+                                ? const Icon(
+                                    Icons.person,
+                                    size: 50,
+                                    color: Colors.grey,
+                                  )
                                 : null,
                           ),
                           if (avatarUrl == null)
@@ -96,9 +114,15 @@ class ProfileHeader extends StatelessWidget {
                                 decoration: const BoxDecoration(
                                   color: Color.fromARGB(255, 4, 130, 213),
                                   shape: BoxShape.circle,
-                                  border: Border.fromBorderSide(BorderSide(color: Colors.white, width: 2)),
+                                  border: Border.fromBorderSide(
+                                    BorderSide(color: Colors.white, width: 2),
+                                  ),
                                 ),
-                                child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                                child: const Icon(
+                                  Icons.camera_alt,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
                               ),
                             ),
                         ],
@@ -143,7 +167,7 @@ class ProfileHeader extends StatelessWidget {
                   username,
                   style: const TextStyle(color: Colors.grey, fontSize: 16),
                 ),
-             const SizedBox(height: 12),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
@@ -172,7 +196,7 @@ class ProfileHeader extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: OutlinedButton.icon(
-                      onPressed: () {},
+                      onPressed: () => _copyProfile(context),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.black,
                         side: BorderSide(color: Colors.grey.shade300),
@@ -181,7 +205,7 @@ class ProfileHeader extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.share_outlined, size: 18),
-                      label: const Text("Share Profile"),
+                      label: const Text("Copy Profile"),
                     ),
                   ),
                 ],

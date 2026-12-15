@@ -21,6 +21,8 @@ func NewStoryRoute(app *fiber.App, db *sqlx.DB) *StoryRoute {
 	stories.Get("/", h.ShowActive)
 	stories.Post("/", h.Create)
 	stories.Delete("/:id", h.Delete)
+	stories.Post("/:id/like", h.ToggleLike)
+	stories.Post("/:id/save", h.ToggleSave)
 
 	return &StoryRoute{handler: h, app: app}
 }

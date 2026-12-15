@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:elearning_social_mobile/core/utils/image_url.dart';
 import 'package:elearning_social_mobile/features/home/data/models/story_model.dart';
+import 'package:elearning_social_mobile/features/home/data/services/story_service.dart';
 
 class StoryViewerScreen extends StatefulWidget {
   const StoryViewerScreen({
     super.key,
     required this.groups,
     required this.initialGroupIndex,
+    required this.currentUserId,
   });
 
   final List<StoryGroup> groups;
   final int initialGroupIndex;
+  final int? currentUserId;
 
   @override
   State<StoryViewerScreen> createState() => _StoryViewerScreenState();
@@ -25,9 +28,12 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
   late AnimationController _controller;
   late PageController _pageController;
   bool _isPaused = false;
-  final List<String> _sideEmojis = ['❤️', '🙌', '🔥', '👏'];
-  final Map<String, int> _reactionCounts = {'❤️': 1, '🙌': 0, '🔥': 0, '👏': 0};
-  final Set<String> _selectedReactions = {};
+  final StoryService _storyService = StoryService();
+  final Map<int, bool> _liked = {};
+  final Map<int, bool> _saved = {};
+  final Map<int, int> _likeCounts = {};
+  final Set<int> _pendingReactions = {};
+  final Map<int, int> _imageRetry = {};
 
   StoryGroup get _group => widget.groups[_groupIndex];
 
@@ -113,6 +119,70 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     }
   }
 
+  Future<void> _showStoryMenu(StoryItem story) async {
+    if (_group.userId != widget.currentUserId) return;
+    final shouldDelete = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: const Color(0xFF202020),
+      builder: (context) => SafeArea(
+        child: ListTile(
+          leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+          title: const Text(
+            'Delete story',
+            style: TextStyle(color: Colors.white),
+          ),
+          onTap: () => Navigator.pop(context, true),
+        ),
+      ),
+    );
+    if (shouldDelete != true || !mounted) return;
+    try {
+      await _storyService.deleteStory(story.id);
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete this story. Please try again.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleReaction(StoryItem story, String type) async {
+    if (_pendingReactions.contains(story.id)) return;
+    setState(() => _pendingReactions.add(story.id));
+    try {
+      final active = await _storyService.toggleReaction(story.id, type);
+      if (!mounted) return;
+      setState(() {
+        if (type == 'like') {
+          final wasLiked = _liked[story.id] ?? story.liked;
+          _liked[story.id] = active;
+          _likeCounts[story.id] =
+              (_likeCounts[story.id] ?? story.likeCount) +
+              (active && !wasLiked
+                  ? 1
+                  : !active && wasLiked
+                  ? -1
+                  : 0);
+        } else {
+          _saved[story.id] = active;
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update this story. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pendingReactions.remove(story.id));
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -122,6 +192,18 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.groups.isEmpty ||
+        widget.groups.every((group) => group.stories.isEmpty)) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Text(
+            'No stories to show',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
@@ -171,12 +253,79 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                     onTap: _nextStory,
                   ),
                 ),
-                Image.network(
-                  resolveImageUrl(story.imageUrl) ?? story.imageUrl,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (context, error, stackTrace) =>
-                      Container(color: Colors.grey.shade900),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      color: const Color(0xFF090A0D),
+                      alignment: Alignment.center,
+                      child: Image.network(
+                        resolveImageUrl(story.imageUrl) ?? story.imageUrl,
+                        key: ValueKey(
+                          '${story.id}-${_imageRetry[story.id] ?? 0}',
+                        ),
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          final expected = progress.expectedTotalBytes;
+                          final value = expected == null
+                              ? null
+                              : progress.cumulativeBytesLoaded / expected;
+                          return Center(
+                            child: SizedBox(
+                              width: 42,
+                              height: 42,
+                              child: CircularProgressIndicator(
+                                value: value,
+                                strokeWidth: 2.5,
+                                color: Colors.white70,
+                              ),
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          final imageUrl =
+                              resolveImageUrl(story.imageUrl) ?? story.imageUrl;
+                          debugPrint(
+                            'Story image failed to load ($imageUrl): $error',
+                          );
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.broken_image_outlined,
+                                    color: Colors.white54,
+                                    size: 42,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    'This story image could not load.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: Colors.white70),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  OutlinedButton.icon(
+                                    onPressed: () => setState(() {
+                                      _imageRetry[story.id] =
+                                          (_imageRetry[story.id] ?? 0) + 1;
+                                    }),
+                                    icon: const Icon(Icons.refresh, size: 18),
+                                    label: const Text('Try again'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
                 Positioned(
                   top: 50,
@@ -266,43 +415,11 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: Colors.white24),
                             ),
-                            child: const Text(
-                              '1h',
+                            child: Text(
+                              _ageLabel(story.createdAt),
                               style: TextStyle(
                                 color: Colors.white70,
                                 fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          GestureDetector(
-                            onTap: () {},
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white10,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.white24),
-                              ),
-                              child: Row(
-                                children: const [
-                                  Icon(
-                                    Icons.public,
-                                    size: 14,
-                                    color: Colors.white70,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Public',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
                           ),
@@ -316,13 +433,14 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                             ),
                           ),
                           const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () {},
-                            child: const Icon(
-                              Icons.more_vert,
-                              color: Colors.white,
+                          if (_group.userId == widget.currentUserId)
+                            GestureDetector(
+                              onTap: () => _showStoryMenu(story),
+                              child: const Icon(
+                                Icons.more_vert,
+                                color: Colors.white,
+                              ),
                             ),
-                          ),
                           const SizedBox(width: 8),
                           GestureDetector(
                             onTap: () => Navigator.pop(context),
@@ -352,56 +470,10 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                   child: Column(
                     children: [
                       // top reaction emojis
-                      for (final e in _sideEmojis) ...[
-                        _reactionButton(e),
-                        const SizedBox(height: 12),
-                      ],
+                      _reactionButton(story, 'like'),
+                      const SizedBox(height: 16),
+                      _reactionButton(story, 'save'),
                       // share and more buttons removed as requested
-                    ],
-                  ),
-                ),
-
-                // ខាងក្រោម — Comment input (rounded) + send button
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 24,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.04),
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(color: Colors.white24),
-                          ),
-                          child: const Text(
-                            'Send message...',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      GestureDetector(
-                        onTap: () {},
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: const BoxDecoration(
-                            color: Color.fromARGB(255, 4, 130, 213),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.send,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -413,22 +485,26 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
     );
   }
 
-  
-  Widget _reactionButton(String emoji) {
-    final selected = _selectedReactions.contains(emoji);
-    final count = _reactionCounts[emoji] ?? 0;
+  String _ageLabel(DateTime createdAt) {
+    final age = DateTime.now().difference(createdAt);
+    if (age.isNegative || age.inMinutes < 1) return 'now';
+    if (age.inHours < 1) return '${age.inMinutes}m';
+    if (age.inHours < 24) return '${age.inHours}h';
+    return '${age.inDays}d';
+  }
+
+  Widget _reactionButton(StoryItem story, String type) {
+    final liked = _liked[story.id] ?? story.liked;
+    final saved = _saved[story.id] ?? story.saved;
+    final selected = type == 'like' ? liked : saved;
+    final count = _likeCounts[story.id] ?? story.likeCount;
+    final icon = type == 'like'
+        ? (selected ? Icons.favorite : Icons.favorite_border)
+        : (selected ? Icons.bookmark : Icons.bookmark_border);
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (selected) {
-            _selectedReactions.remove(emoji);
-            _reactionCounts[emoji] = (count - 1).clamp(0, 9999);
-          } else {
-            _selectedReactions.add(emoji);
-            _reactionCounts[emoji] = count + 1;
-          }
-        });
-      },
+      onTap: _pendingReactions.contains(story.id)
+          ? null
+          : () => _toggleReaction(story, type),
       child: Column(
         children: [
           Container(
@@ -439,9 +515,13 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Text(emoji, style: const TextStyle(fontSize: 20)),
+            child: Icon(
+              icon,
+              color: selected ? Colors.pinkAccent : Colors.white,
+              size: 24,
+            ),
           ),
-          if (count > 0) ...[
+          if (type == 'like' && count > 0) ...[
             const SizedBox(height: 6),
             Text(
               '$count',

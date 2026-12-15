@@ -8,6 +8,7 @@ import (
 
 	"elearning-social-platform/api/pkg/constants"
 	response "elearning-social-platform/api/pkg/http"
+	error_responses "elearning-social-platform/api/pkg/responses"
 	"elearning-social-platform/api/pkg/share"
 	"elearning-social-platform/api/pkg/translate"
 
@@ -76,6 +77,9 @@ func (h *StoryHandler) Create(c fiber.Ctx) error {
 		return storyError(c, fiber.StatusBadRequest, "invalid_request", constants.StatusServerError, fmt.Errorf("no image provided"))
 	}
 	file := files[0]
+	if file.Size == 0 || file.Size > 15*1024*1024 {
+		return storyError(c, fiber.StatusBadRequest, "invalid_request", constants.StatusServerError, fmt.Errorf("image must be between 1 byte and 15 MB"))
+	}
 
 	ext, ok := storyImageExtension(file.Header.Get("Content-Type"), file.Filename)
 	if !ok {
@@ -99,7 +103,11 @@ func (h *StoryHandler) Create(c fiber.Ctx) error {
 		_ = os.Remove(diskPath)
 		return storyError(c, fiber.StatusInternalServerError, "create_story_failed", constants.StatusServerError, svcErr)
 	}
-	return storySuccess(c, "create_story_success", story)
+	msg, translateErr := translate.TranslateWithError(c, "create_story_success")
+	if translateErr != nil {
+		msg = "Story created"
+	}
+	return c.Status(fiber.StatusCreated).JSON(response.NewResponse(msg, constants.Login_success, story))
 }
 
 // ShowActive — GET /api/v1/mobile/stories
@@ -135,4 +143,38 @@ func (h *StoryHandler) Delete(c fiber.Ctx) error {
 		return storyError(c, fiber.StatusInternalServerError, "delete_story_failed", constants.StatusServerError, svcErr)
 	}
 	return storySuccess(c, "delete_story_success", nil)
+}
+
+func (h *StoryHandler) ToggleLike(c fiber.Ctx) error {
+	return h.toggleReaction(c, "like")
+}
+
+func (h *StoryHandler) ToggleSave(c fiber.Ctx) error {
+	return h.toggleReaction(c, "save")
+}
+
+func (h *StoryHandler) toggleReaction(c fiber.Ctx, reactionType string) error {
+	id, err := strconv.Atoi(c.Params("id"))
+	if err != nil {
+		return storyError(c, fiber.StatusBadRequest, "invalid_id", constants.StatusServerError, err)
+	}
+	uCtx, ok := c.Locals("UserContext").(share.UserContext)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(response.NewResponseError("unauthorized", constants.Unauthorized, nil))
+	}
+	var active bool
+	var svcErr *error_responses.ErrorResponse
+	if reactionType == "like" {
+		active, svcErr = h.Service.ToggleLike(id, int(uCtx.UserID))
+	} else {
+		active, svcErr = h.Service.ToggleSave(id, int(uCtx.UserID))
+	}
+	if svcErr != nil {
+		return storyError(c, fiber.StatusInternalServerError, "database_error", constants.StatusServerError, svcErr)
+	}
+	key := "liked"
+	if reactionType == "save" {
+		key = "saved"
+	}
+	return storySuccess(c, "success", fiber.Map{key: active})
 }

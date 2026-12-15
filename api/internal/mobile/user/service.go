@@ -1,9 +1,9 @@
 package user
 
 import (
-	"fmt"
 	error_responses "elearning-social-platform/api/pkg/responses"
 	"elearning-social-platform/api/pkg/share"
+	"fmt"
 
 	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
@@ -12,8 +12,8 @@ import (
 type UserService interface {
 	Show(userRequest UserShowRequest) (*UserResponse, *error_responses.ErrorResponse)
 	ShowOne(id int) (*UserResponse, *error_responses.ErrorResponse)
-    GetProfile(id int) (*User, *error_responses.ErrorResponse)
-	GetUserStats(userID int) (posts int, following int, followers int, err error)
+	GetProfile(id int) (*User, *error_responses.ErrorResponse)
+	GetUserStats(userID int) (posts int, following int, followers int, saved int, err error)
 	UpdateProfile(id int, req UpdateProfileRequest) error
 	Create(req *UserCreateRequest, uCtx *share.UserContext) *error_responses.ErrorResponse
 	Update(id int, req UpdateUserRequest) error
@@ -73,8 +73,7 @@ func (s *UserServiceImpl) Register(req RegisterRequest) (*RegisterResponse, *err
 	return s.Repo.Register(req)
 }
 
-
-//follow
+// follow
 func (s *UserServiceImpl) Follow(followerID, followingID int) *error_responses.ErrorResponse {
 	return s.Repo.Follow(followerID, followingID)
 }
@@ -83,6 +82,6 @@ func (s *UserServiceImpl) Unfollow(followerID, followingID int) *error_responses
 	return s.Repo.Unfollow(followerID, followingID)
 }
 
-func (s *UserServiceImpl) GetUserStats(userID int) (posts int, following int, followers int, err error) {
+func (s *UserServiceImpl) GetUserStats(userID int) (posts int, following int, followers int, saved int, err error) {
 	return s.Repo.GetUserStats(userID)
 }

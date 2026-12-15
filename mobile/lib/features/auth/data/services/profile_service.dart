@@ -31,9 +31,7 @@ class ProfileService {
 
       final response = await _dio.get(
         ApiConstants.meProfilePath,
-        options: Options(
-          headers: {'Authorization': 'Bearer $token'},
-        ),
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
 
       final json = response.data is Map<String, dynamic>
@@ -58,9 +56,7 @@ class ProfileService {
 
       final response = await _dio.get(
         ApiConstants.meStatsPath,
-        options: Options(
-          headers: {'Authorization': 'Bearer $token'},
-        ),
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
 
       final json = response.data is Map<String, dynamic>
@@ -84,6 +80,7 @@ class ProfileService {
     required String firstName,
     required String lastName,
     File? avatarFile,
+    File? coverFile,
   }) async {
     try {
       final token = await _storage.getToken();
@@ -96,14 +93,17 @@ class ProfileService {
             avatarFile.path,
             filename: avatarFile.path.split('/').last,
           ),
+        if (coverFile != null)
+          'cover': await MultipartFile.fromFile(
+            coverFile.path,
+            filename: coverFile.path.split('/').last,
+          ),
       });
 
       final response = await _dio.put(
         ApiConstants.meProfilePath,
         data: formData,
-        options: Options(
-          headers: {'Authorization': 'Bearer $token'},
-        ),
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
 
       final json = response.data is Map<String, dynamic>
@@ -131,7 +131,9 @@ class ProfileService {
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
     } on DioException catch (e) {
-      final serverMessage = e.response?.data is Map ? e.response?.data['message'] : null;
+      final serverMessage = e.response?.data is Map
+          ? e.response?.data['message']
+          : null;
       throw Exception(serverMessage ?? 'Failed to follow');
     }
   }
@@ -144,9 +146,10 @@ class ProfileService {
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
     } on DioException catch (e) {
-      final serverMessage = e.response?.data is Map ? e.response?.data['message'] : null;
+      final serverMessage = e.response?.data is Map
+          ? e.response?.data['message']
+          : null;
       throw Exception(serverMessage ?? 'Failed to unfollow');
     }
   }
-
 }

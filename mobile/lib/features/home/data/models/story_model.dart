@@ -2,22 +2,33 @@ class StoryItem {
   final int id;
   final String imageUrl;
   final DateTime createdAt;
+  final int likeCount;
+  final bool liked;
+  final bool saved;
 
-  StoryItem({required this.id, required this.imageUrl, required this.createdAt});
+  StoryItem({
+    required this.id,
+    required this.imageUrl,
+    required this.createdAt,
+    this.likeCount = 0,
+    this.liked = false,
+    this.saved = false,
+  });
 
   factory StoryItem.fromJson(Map<String, dynamic> json) {
     return StoryItem(
       id: json['id'],
       imageUrl: json['image_url'],
       createdAt: _parseLocalTimestamp(json['created_at']),
+      likeCount: (json['like_count'] as num?)?.toInt() ?? 0,
+      liked: json['liked'] == true,
+      saved: json['saved'] == true,
     );
   }
 
   static DateTime _parseLocalTimestamp(dynamic value) {
     if (value == null) return DateTime.now();
-    final raw = value.toString();
-    final cleaned = raw.endsWith('Z') ? raw.substring(0, raw.length - 1) : raw;
-    return DateTime.parse(cleaned);
+    return DateTime.parse(value.toString()).toLocal();
   }
 }
 
@@ -39,9 +50,10 @@ class StoryGroup {
   });
 
   String get displayName {
-    final full = [firstName, lastName]
-        .where((s) => s != null && s.trim().isNotEmpty)
-        .join(' ');
+    final full = [
+      firstName,
+      lastName,
+    ].where((s) => s != null && s.trim().isNotEmpty).join(' ');
     return full.isNotEmpty ? full : userName;
   }
 

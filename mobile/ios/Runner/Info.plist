@@ -5,7 +5,9 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>We need access to your gallery to let you pick photos for your posts.</string>
+	<string>Choose a photo to share in your story.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to share in your story.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

@@ -15,8 +15,8 @@ import (
 type UserRepo interface {
 	Show(u UserShowRequest) (*UserResponse, *error_responses.ErrorResponse)
 	ShowOne(id int) (*UserResponse, *error_responses.ErrorResponse)
-	GetProfile(id int) (*User, *error_responses.ErrorResponse) 
-	GetUserStats(userID int) (posts int, following int, followers int, err error)
+	GetProfile(id int) (*User, *error_responses.ErrorResponse)
+	GetUserStats(userID int) (posts int, following int, followers int, saved int, err error)
 	UpdateProfile(id int, req UpdateProfileRequest) error
 	Create(req *UserCreateRequest, uCtx *share.UserContext) *error_responses.ErrorResponse
 	Update(id int, req UpdateUserRequest) error
@@ -68,7 +68,7 @@ func (r *UserRepoImpl) Show(userRequest UserShowRequest) (*UserResponse, *error_
 		return nil, msg.NewErrorResponse("database_error", err)
 	}
 
-		var users []User
+	var users []User
 	query := fmt.Sprintf(
 		`SELECT id, user_name, first_name, last_name, email, avatar_url, role_name, role_id, is_admin,
      login_session, last_login, currency_id, language_id, status_id, created_at, updated_at
@@ -233,8 +233,7 @@ func (r *UserRepoImpl) Register(req RegisterRequest) (*RegisterResponse, *error_
 	}, nil
 }
 
-
-//follow
+// follow
 func (r *UserRepoImpl) Follow(followerID, followingID int) *error_responses.ErrorResponse {
 	msg := error_responses.ErrorResponse{}
 
@@ -266,7 +265,7 @@ func (r *UserRepoImpl) Unfollow(followerID, followingID int) *error_responses.Er
 	return nil
 }
 
-func (r *UserRepoImpl) GetUserStats(userID int) (posts int, following int, followers int, err error) {
+func (r *UserRepoImpl) GetUserStats(userID int) (posts int, following int, followers int, saved int, err error) {
 	if err = r.db.Get(&posts, `SELECT COUNT(*) FROM tbl_posts WHERE user_id = $1 AND deleted_at IS NULL`, userID); err != nil {
 		return
 	}
@@ -274,6 +273,9 @@ func (r *UserRepoImpl) GetUserStats(userID int) (posts int, following int, follo
 		return
 	}
 	if err = r.db.Get(&followers, `SELECT COUNT(*) FROM tbl_follows WHERE following_id = $1`, userID); err != nil {
+		return
+	}
+	if err = r.db.Get(&saved, `SELECT COUNT(*) FROM tbl_post_saves WHERE user_id = $1`, userID); err != nil {
 		return
 	}
 	return

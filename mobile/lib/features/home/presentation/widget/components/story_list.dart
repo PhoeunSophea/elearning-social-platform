@@ -16,7 +16,7 @@ class StoryList extends StatefulWidget {
 
 class _StoryListState extends State<StoryList> {
   final StoryService _storyService = StoryService();
-  
+
   List<StoryGroup> _groups = [];
   bool _isLoading = true;
   final bool _isUploading = false;
@@ -30,7 +30,12 @@ class _StoryListState extends State<StoryList> {
   Future<void> _loadStories() async {
     try {
       final groups = await _storyService.getStories();
-      if (mounted) setState(() { _groups = groups; _isLoading = false; });
+      if (mounted) {
+        setState(() {
+          _groups = groups;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -44,13 +49,18 @@ class _StoryListState extends State<StoryList> {
     await _loadStories();
   }
 
-  void _openViewer(int groupIndex) {
-    Navigator.push(
+  Future<void> _openViewer(int groupIndex, int? currentUserId) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => StoryViewerScreen(groups: _groups, initialGroupIndex: groupIndex),
+        builder: (context) => StoryViewerScreen(
+          groups: _groups,
+          initialGroupIndex: groupIndex,
+          currentUserId: currentUserId,
+        ),
       ),
     );
+    await _loadStories();
   }
 
   @override
@@ -84,7 +94,9 @@ class _StoryListState extends State<StoryList> {
             child: Column(
               children: [
                 GestureDetector(
-                  onTap: hasMyStory ? () => _openViewer(myGroupIndex) : _createStory,
+                  onTap: hasMyStory
+                      ? () => _openViewer(myGroupIndex, currentUser?.id)
+                      : _createStory,
                   child: Stack(
                     children: [
                       Container(
@@ -93,7 +105,9 @@ class _StoryListState extends State<StoryList> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: hasMyStory ? const Color.fromARGB(255, 4, 130, 213) : Colors.grey[200]!,
+                            color: hasMyStory
+                                ? const Color.fromARGB(255, 4, 130, 213)
+                                : Colors.grey[200]!,
                             width: hasMyStory ? 2.5 : 1,
                           ),
                         ),
@@ -101,11 +115,19 @@ class _StoryListState extends State<StoryList> {
                           padding: const EdgeInsets.all(2.0),
                           child: CircleAvatar(
                             backgroundColor: Colors.grey[300],
-                            backgroundImage: resolveImageUrl(currentUser?.avatarUrl) != null
-                                ? NetworkImage(resolveImageUrl(currentUser!.avatarUrl)!)
+                            backgroundImage:
+                                resolveImageUrl(currentUser?.avatarUrl) != null
+                                ? NetworkImage(
+                                    resolveImageUrl(currentUser!.avatarUrl)!,
+                                  )
                                 : null,
-                            child: resolveImageUrl(currentUser?.avatarUrl) == null
-                                ? const Icon(Icons.person, color: Colors.white, size: 32)
+                            child:
+                                resolveImageUrl(currentUser?.avatarUrl) == null
+                                ? const Icon(
+                                    Icons.person,
+                                    color: Colors.white,
+                                    size: 32,
+                                  )
                                 : null,
                           ),
                         ),
@@ -126,9 +148,16 @@ class _StoryListState extends State<StoryList> {
                             child: _isUploading
                                 ? const Padding(
                                     padding: EdgeInsets.all(4),
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
                                   )
-                                : const Icon(Icons.add, color: Colors.white, size: 16),
+                                : const Icon(
+                                    Icons.add,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
                           ),
                         ),
                       ),
@@ -138,7 +167,11 @@ class _StoryListState extends State<StoryList> {
                 const SizedBox(height: 8),
                 const Text(
                   'Your Story',
-                  style: TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.black87,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -153,7 +186,7 @@ class _StoryListState extends State<StoryList> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: GestureDetector(
-                onTap: () => _openViewer(realIndex),
+                onTap: () => _openViewer(realIndex, currentUser?.id),
                 child: Column(
                   children: [
                     Container(
@@ -161,13 +194,18 @@ class _StoryListState extends State<StoryList> {
                       height: 70,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color.fromARGB(255, 4, 130, 213), width: 2.5),
+                        border: Border.all(
+                          color: const Color.fromARGB(255, 4, 130, 213),
+                          width: 2.5,
+                        ),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(3.0),
                         child: CircleAvatar(
                           backgroundColor: Colors.grey[200],
-                          backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                          backgroundImage: avatarUrl != null
+                              ? NetworkImage(avatarUrl)
+                              : null,
                           child: avatarUrl == null
                               ? const Icon(Icons.person, color: Colors.grey)
                               : null,
@@ -177,7 +215,11 @@ class _StoryListState extends State<StoryList> {
                     const SizedBox(height: 8),
                     Text(
                       group.displayName,
-                      style: const TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.black87,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),

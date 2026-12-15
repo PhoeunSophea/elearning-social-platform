@@ -1,8 +1,9 @@
 package story
 
-
 import (
-	"mime/multipart"
+	"mime"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -15,6 +16,7 @@ type Story struct {
 	Id        int        `json:"id" db:"id"`
 	UserId    int        `json:"user_id" db:"user_id"`
 	ImageUrl  string     `json:"image_url" db:"image_url"`
+	MediaType string     `json:"media_type" db:"media_type"`
 	ExpiresAt time.Time  `json:"expires_at" db:"expires_at"`
 	StatusId  *int       `json:"status_id" db:"status_id"`
 	Order     *int       `json:"order" db:"order"`
@@ -31,6 +33,9 @@ type StoryItem struct {
 	Id        int       `json:"id" db:"id"`
 	ImageUrl  string    `json:"image_url" db:"image_url"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
+	LikeCount int       `json:"like_count" db:"like_count"`
+	Liked     bool      `json:"liked" db:"liked"`
+	Saved     bool      `json:"saved" db:"saved"`
 }
 
 // StoryGroup represents all active stories belonging to one user — this is
@@ -54,6 +59,10 @@ func (r *CreateStoryRequest) bind(c fiber.Ctx, v *utls.Validator) error {
 }
 
 func storyImageExtension(contentType string, filename string) (string, bool) {
+	mediaType, _, err := mime.ParseMediaType(contentType)
+	if err == nil {
+		contentType = strings.ToLower(mediaType)
+	}
 	switch contentType {
 	case "image/jpeg", "image/jpg":
 		return ".jpg", true
@@ -61,9 +70,18 @@ func storyImageExtension(contentType string, filename string) (string, bool) {
 		return ".png", true
 	case "image/webp":
 		return ".webp", true
+	}
+
+	// Some mobile pickers send application/octet-stream even when the filename
+	// has a valid image extension. Accept only the image formats supported above.
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".jpg", ".jpeg":
+		return ".jpg", true
+	case ".png":
+		return ".png", true
+	case ".webp":
+		return ".webp", true
 	default:
 		return "", false
 	}
 }
-
-var _ = multipart.Form{} // placeholder import guard removed if unused below

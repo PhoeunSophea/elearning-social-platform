@@ -8,6 +8,8 @@ type StoryService interface {
 	Create(userID int, imageURL string) (*Story, *error_responses.ErrorResponse)
 	ShowActive(currentUserID int) ([]StoryGroup, *error_responses.ErrorResponse)
 	Delete(storyID, userID int) *error_responses.ErrorResponse
+	ToggleLike(storyID, userID int) (bool, *error_responses.ErrorResponse)
+	ToggleSave(storyID, userID int) (bool, *error_responses.ErrorResponse)
 }
 
 type StoryServiceImpl struct {
@@ -28,4 +30,12 @@ func (s *StoryServiceImpl) ShowActive(currentUserID int) ([]StoryGroup, *error_r
 
 func (s *StoryServiceImpl) Delete(storyID, userID int) *error_responses.ErrorResponse {
 	return s.Repo.Delete(storyID, userID)
+}
+
+func (s *StoryServiceImpl) ToggleLike(storyID, userID int) (bool, *error_responses.ErrorResponse) {
+	return s.Repo.ToggleReaction(storyID, userID, "like")
+}
+
+func (s *StoryServiceImpl) ToggleSave(storyID, userID int) (bool, *error_responses.ErrorResponse) {
+	return s.Repo.ToggleReaction(storyID, userID, "save")
 }

@@ -1,6 +1,6 @@
 // Matches the API's user profile response (tbl_users, minus password).
 class User {
-User({
+  User({
     required this.id,
     required this.userName,
     this.firstName,
@@ -20,9 +20,10 @@ User({
 
   // What to show as the display name — falls back to username if no name set.
   String get displayName {
-    final full = [firstName, lastName]
-        .where((s) => s != null && s.trim().isNotEmpty)
-        .join(' ');
+    final full = [
+      firstName,
+      lastName,
+    ].where((s) => s != null && s.trim().isNotEmpty).join(' ');
     return full.isNotEmpty ? full : userName;
   }
 
@@ -44,20 +45,23 @@ class UserStats {
     required this.posts,
     required this.following,
     required this.followers,
+    required this.saved,
   });
 
   final int posts;
   final int following;
   final int followers;
+  final int saved;
 
   factory UserStats.fromJson(Map<String, dynamic> json) {
     return UserStats(
       posts: json['posts'] as int? ?? 0,
       following: json['following'] as int? ?? 0,
       followers: json['followers'] as int? ?? 0,
+      saved: json['saved'] as int? ?? 0,
     );
   }
 
   factory UserStats.empty() =>
-      UserStats(posts: 0, following: 0, followers: 0);
+      UserStats(posts: 0, following: 0, followers: 0, saved: 0);
 }

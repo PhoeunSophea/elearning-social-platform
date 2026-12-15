@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:elearning_social_mobile/features/home/presentation/screen/story_preview_screen.dart';
 
@@ -12,16 +13,41 @@ class StoryCameraScreen extends StatefulWidget {
 
 class _StoryCameraScreenState extends State<StoryCameraScreen> {
   final ImagePicker _picker = ImagePicker();
+  bool _isOpeningPicker = false;
 
-  Future<void> _pickFromGallery() async {
-    final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 100);
-    if (picked != null) _goToPreview(File(picked.path));
+  Future<void> _pickImage(ImageSource source) async {
+    if (_isOpeningPicker) return;
+    setState(() => _isOpeningPicker = true);
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 90,
+        maxWidth: 2160,
+      );
+      if (!mounted) return;
+      if (picked != null) _goToPreview(File(picked.path));
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message ?? 'Could not open the image picker.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isOpeningPicker = false);
+    }
   }
+
+  Future<void> _pickFromGallery() => _pickImage(ImageSource.gallery);
+
+  Future<void> _takePhoto() => _pickImage(ImageSource.camera);
 
   void _goToPreview(File imageFile) {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => StoryPreviewScreen(imageFile: imageFile)),
+      MaterialPageRoute(
+        builder: (context) => StoryPreviewScreen(imageFile: imageFile),
+      ),
     );
   }
 
@@ -32,8 +58,26 @@ class _StoryCameraScreenState extends State<StoryCameraScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Placeholder background (មិនមែន camera preview ពិត)
-          Container(color: Colors.black),
+          // Use the native camera so this screen never presents a fake black preview.
+          Container(color: const Color(0xFF111111)),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(
+                  Icons.camera_alt_outlined,
+                  color: Colors.white70,
+                  size: 42,
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'Take a photo or choose one from your gallery',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 15),
+                ),
+              ],
+            ),
+          ),
 
           // Close button
           Positioned(
@@ -54,7 +98,7 @@ class _StoryCameraScreenState extends State<StoryCameraScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 GestureDetector(
-                  onTap: _pickFromGallery,
+                  onTap: _isOpeningPicker ? null : _pickFromGallery,
                   child: Container(
                     width: 46,
                     height: 46,
@@ -63,11 +107,14 @@ class _StoryCameraScreenState extends State<StoryCameraScreen> {
                       color: Colors.black45,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.photo_library_outlined, color: Colors.white),
+                    child: const Icon(
+                      Icons.photo_library_outlined,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 GestureDetector(
-                  onTap: _pickFromGallery,
+                  onTap: _isOpeningPicker ? null : _takePhoto,
                   child: Container(
                     width: 76,
                     height: 76,
@@ -77,7 +124,10 @@ class _StoryCameraScreenState extends State<StoryCameraScreen> {
                     ),
                     child: Container(
                       margin: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
                 ),

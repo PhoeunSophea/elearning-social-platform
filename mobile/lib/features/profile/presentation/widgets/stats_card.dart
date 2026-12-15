@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:elearning_social_mobile/features/auth/data/models/user.dart';
 
 class StatsCard extends StatelessWidget {
-  const StatsCard({super.key});
+  const StatsCard({super.key, required this.stats, this.error});
+
+  final UserStats stats;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -23,28 +27,28 @@ class StatsCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _statItem(
-            "128",
+            error == null ? _compact(stats.posts) : '—',
             "Posts",
             Colors.blue[50]!,
             Icons.description_outlined,
             Colors.blue,
           ),
           _statItem(
-            "12.5K",
+            error == null ? _compact(stats.followers) : '—',
             "Followers",
             Colors.green[50]!,
             Icons.people_outline,
             Colors.green,
           ),
           _statItem(
-            "520",
+            error == null ? _compact(stats.following) : '—',
             "Following",
             Colors.orange[50]!,
             Icons.person_outline,
             Colors.orange,
           ),
           _statItem(
-            "48",
+            error == null ? _compact(stats.saved) : '—',
             "Saved",
             Colors.purple[50]!,
             Icons.bookmark_outline,
@@ -53,6 +57,12 @@ class StatsCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _compact(int value) {
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
+    if (value >= 10000) return '${(value / 1000).toStringAsFixed(1)}K';
+    return value.toString();
   }
 
   Widget _statItem(

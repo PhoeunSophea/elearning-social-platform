@@ -223,7 +223,7 @@ func (h *UserHandler) UpdateMe(c fiber.Ctx) error {
 	}
 
 	req := UpdateProfileRequest{}
-	var savedPath string
+	var savedPaths []string
 
 	if c.IsMultipart() {
 		form, err := c.MultipartForm()
@@ -243,7 +243,7 @@ func (h *UserHandler) UpdateMe(c fiber.Ctx) error {
 		}
 		if avatarPath != "" {
 			req.AvatarUrl = avatarURL
-			savedPath = avatarPath
+			savedPaths = append(savedPaths, avatarPath)
 		}
 
 		coverURL, coverPath, err := h.saveImageFromForm(form, c, "cover", coverUploadDir, coverURLPrefix)
@@ -252,9 +252,9 @@ func (h *UserHandler) UpdateMe(c fiber.Ctx) error {
 		}
 		if coverPath != "" {
 			req.CoverUrl = coverURL
-			savedPath = coverPath
+			savedPaths = append(savedPaths, coverPath)
 		}
-		
+
 	} else {
 		if err := c.Bind().Body(&req); err != nil {
 			return userError(c, fiber.StatusBadRequest, "invalid_request", constants.StatusServerError, err)
@@ -262,8 +262,8 @@ func (h *UserHandler) UpdateMe(c fiber.Ctx) error {
 	}
 
 	if err := h.Service.UpdateProfile(int(uCtx.UserID), req); err != nil {
-		if savedPath != "" {
-			_ = os.Remove(savedPath)
+		for _, path := range savedPaths {
+			_ = os.Remove(path)
 		}
 		return userError(c, fiber.StatusInternalServerError, "update_user_failed", constants.StatusServerError, err)
 	}
@@ -274,8 +274,6 @@ func (h *UserHandler) UpdateMe(c fiber.Ctx) error {
 	}
 	return userSuccess(c, "update_user_success", user)
 }
-
-
 
 // Register — public endpoint, no JWT required
 func (h *UserHandler) Register(c fiber.Ctx) error {
@@ -320,8 +318,7 @@ func (h *UserHandler) Register(c fiber.Ctx) error {
 	)
 }
 
-
-//follow
+// follow
 func (h *UserHandler) Follow(c fiber.Ctx) error {
 	targetID, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
@@ -369,11 +366,11 @@ func (h *UserHandler) MeStats(c fiber.Ctx) error {
 			response.NewResponseError("unauthorized", constants.Unauthorized, nil),
 		)
 	}
-	posts, following, followers, err := h.Service.GetUserStats(int(uCtx.UserID))
+	posts, following, followers, saved, err := h.Service.GetUserStats(int(uCtx.UserID))
 	if err != nil {
 		return userError(c, fiber.StatusInternalServerError, "get_stats_failed", constants.StatusServerError, err)
 	}
 	return userSuccess(c, "get_stats_success", fiber.Map{
-		"posts": posts, "following": following, "followers": followers,
+		"posts": posts, "following": following, "followers": followers, "saved": saved,
 	})
 }

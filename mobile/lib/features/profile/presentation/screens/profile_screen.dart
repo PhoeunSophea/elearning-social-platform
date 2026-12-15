@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:elearning_social_mobile/features/auth/presentation/providers/profile_provider.dart';
 import 'package:elearning_social_mobile/features/profile/presentation/widgets/posts_grid.dart';
-import 'package:elearning_social_mobile/features/profile/presentation/widgets/story_highlights.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/stats_card.dart';
 
@@ -50,14 +49,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           final user = provider.currentUser;
 
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                ProfileHeader(user: user),   // ត្រូវពិនិត្យ ProfileHeader ថាទទួល param user
-                StatsCard(),
-                StoryHighlights(),
-                PostsGrid(),
-              ],
+          return RefreshIndicator(
+            onRefresh: provider.loadProfile,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  ProfileHeader(user: user),
+                  StatsCard(stats: provider.stats, error: provider.statsError),
+                  PostsGrid(
+                    posts: provider.posts,
+                    isLoading: provider.isLoading,
+                    error: provider.postsError,
+                    onRetry: provider.loadProfile,
+                  ),
+                ],
+              ),
             ),
           );
         },
